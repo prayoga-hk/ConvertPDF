@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ConvertNow
 
-## Getting Started
+Konverter dokumen dan gambar yang berjalan sepenuhnya di browser. File tidak pernah diunggah ke server, tidak ada akun, dan hasil konversi dihapus dari memori setelah diunduh atau maksimal 15 menit.
 
-First, run the development server:
+## Fitur
+
+- **Gambar** — JPG, PNG, WebP, GIF, BMP, TIFF → JPG, PNG, WebP, PDF.
+- **PDF** — PDF → JPG, PNG, TXT (satu file hasil per halaman untuk gambar).
+- **Dokumen** — DOCX, ODT → PDF, TXT.
+- **Teks** — TXT → PDF.
+- **Batch** — hingga 10 file, maksimal 25 MB per file.
+- **Gabung gambar** — beberapa gambar menjadi satu PDF multi-halaman.
+- **Validasi** — ekstensi/MIME, ukuran, jumlah file, dan penolakan format berbahaya.
+- **Privasi** — tanpa upload, tanpa database, tanpa cookie analitik.
+- **Auto-delete** — blob hasil dicabut setelah diunduh; hasil kedaluwarsa dalam 15 menit.
+- **Aksesibilitas** — navigasi keyboard, label ARIA, progress bar, `aria-live`, dan layout mobile-first.
+
+## Menjalankan
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run build
+npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Arsitektur
 
-## Learn More
+```
+app/
+  page.tsx                 Landing page + konverter
+  privacy/                 Kebijakan privasi
+  terms/                   Syarat layanan
+  layout.tsx               Metadata, font, header/footer
+components/
+  converter.tsx            State upload, konversi, unduh, expiry
+  site-header.tsx
+  site-footer.tsx
+  legal-page.tsx
+  icons.tsx
+lib/convert/
+  index.ts                 Dispatcher konversi + pesan error
+  formats.ts               Deteksi tipe, target, validasi
+  image.ts                 Canvas/PDF-lib untuk gambar
+  pdf.ts                   PDF.js untuk render dan ekstraksi teks
+  document.ts              Mammoth (DOCX), fflate (ODT), TXT
+  text-pdf.ts              Layout teks ke PDF A4
+public/
+  pdf.worker.min.mjs       Worker PDF.js (disalin dari node_modules)
+```
 
-To learn more about Next.js, take a look at the following resources:
+Semua pustaka berat (`pdf-lib`, `pdfjs-dist`, `mammoth`, `fflate`, `utif`) dimuat secara dinamis saat dibutuhkan. Worker PDF.js disajikan dari origin yang sama; tidak ada request ke CDN.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Privasi
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- File hanya berada di memori tab.
+- Hasil disimpan sebagai blob URL sementara.
+- URL blob dicabut setelah unduhan, saat kedaluwarsa, saat item dihapus, atau saat komponen dibongkar.
+- Tidak ada endpoint API, database, atau object storage.
+- Tidak ada log nama/isi file.
 
-## Deploy on Vercel
+### Batasan
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Konversi DOCX/ODT memakai pemformatan dasar. Gambar tertanam, font khusus, dan layout kompleks dapat tampil lebih sederhana.
+- TIFF hanya membaca halaman pertama.
+- PDF hasil pindaian tidak dapat diubah menjadi TXT karena tidak memiliki lapisan teks.
+- HEIC/HEIF, RTF, DOC lama, dan SVG belum didukung.
+- PDF → DOCX belum termasuk dalam MVP.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment
+
+Aplikasi adalah Next.js App Router tanpa backend. Deploy ke platform yang mendukung Next.js, lalu pastikan `public/pdf.worker.min.mjs` ikut terpasang. Atur `NEXT_PUBLIC_SITE_URL` bila domain produksi berbeda dari `https://convertnow.app` (dipakai untuk metadata, sitemap, dan robots).
+
+## Lisensi
+
+Kode aplikasi milik proyek ConvertNow. Pustaka pihak ketiga mengikuti lisensi masing-masing (PDF.js Apache-2.0, pdf-lib MIT, Mammoth BSD-2-Clause, fflate MIT, UTIF MIT).
